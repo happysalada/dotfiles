@@ -228,9 +228,10 @@ in
   //
   // The --class / --name on each is the whole point: without them every
   // terminal is com.mitchellh.ghostty and every browser is firefox, and no
-  // window rule can tell them apart. Nothing here waits on anything else;
-  // placement is by app-id, not by launch order.
-  spawn-at-startup "${terminal}" "--class=yt.term.main" "-e" "${zellij}" "attach" "--create" "main"
+  // window rule can tell them apart. Placement is by app-id, not by launch
+  // order - except on workspace "main", where main-session.nu starts the three
+  // columns in order because the middle one is a browser.
+  spawn-at-startup "${pkgs.nushell}/bin/nu" "${./main-session.nu}" "--terminal" "${terminal}" "--firefox" "${firefox}" "--zellij" "${zellij}" "--niri" "${pkgs.niri}/bin/niri"
   spawn-at-startup "${terminal}" "--class=yt.term.nixos" "-e" "${zellij}" "attach" "--create" "nixos"
   // research: the shell is listed first so it usually opens first and takes
   // the left column - niri has no rule for column order, only launch order.
@@ -287,10 +288,26 @@ in
   // --class/--name it was spawned with above. open-maximized because these
   // workspaces hold one window each; drop it to get the usual half-width
   // column back.
+  // The three columns of workspace "main" - main zellij, yt browser, dotfiles
+  // zellij. A third of the width each, so they sit side by side instead of one
+  // maximized window swallowing the workspace. Column order is mainSession's
+  // job, not these.
   window-rule {
       match app-id=r#"^yt\.term\.main$"#
       open-on-workspace "main"
-      open-maximized true
+      default-column-width { proportion 0.33333; }
+  }
+
+  window-rule {
+      match app-id=r#"^yt\.browser\.yt$"#
+      open-on-workspace "main"
+      default-column-width { proportion 0.33333; }
+  }
+
+  window-rule {
+      match app-id=r#"^yt\.term\.dotfiles$"#
+      open-on-workspace "main"
+      default-column-width { proportion 0.33333; }
   }
 
   window-rule {

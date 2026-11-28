@@ -57,6 +57,9 @@ with pkgs;
   # MCP servers those crates ship for their own version. Rust-specific, and the
   # reason rtk is above - the recommendations registry points at it too.
   #
+  # The build is nixpkgs' `symposium`, so it substitutes instead of compiling;
+  # ./ai/symposium.nix is just the cargo/git PATH wrapper nixpkgs leaves out.
+  #
   # Configured in homes/programs/symposium.nix, which pins hook-scope to
   # "project". Do NOT run `cargo agents init`: at the default global scope it
   # merges hook entries straight into ~/.claude/settings.json, a mode-444 store

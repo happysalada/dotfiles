@@ -168,12 +168,10 @@
       ];
 
       # Local GreptimeDB; the OTel collector in modules/otel-collector.nix
-      # ships journald and host metrics into it. The bundled landing page's
-      # /dashboard link 404s in the OSS binary, so the dashboard itself is the
-      # package in packages/services/greptimedb-dashboard.nix, served at the
-      # root of http://127.0.0.1:4004/ next to the DB's own API.
+      # ships journald and host metrics into it. nixpkgs builds it with the
+      # dashboard feature, so the UI is at http://127.0.0.1:4000/dashboard/ on
+      # the DB's own port - no second package and no proxy in front.
       services.greptimedb.enable = true;
-      services.greptimedb.dashboard.enable = true;
 
       # agenix decrypts the system secrets (rustic/b2/meilisearch, declared in
       # modules/*.nix) during activation, as root. Its default identity paths
@@ -245,6 +243,7 @@
         # the server.
         backend.ownershipStore = "/var/lib/fundies/ownership/ownership.sqlite";
         backend.cusipIssuerDir = "/var/lib/fundies/securities/current";
+        pipelines.ownership.holderProjection.enable = true;
         # Fund holdings (N-PORT) serving tables, built by the funds derive and its daily refresh.
         backend.fundServingDir = "/var/lib/fundies/funds/serving";
         frontend.enable = true;
@@ -330,6 +329,12 @@
               limit = 20;
               # The model re-reads handwritten and disputed rows OCR garbled, a few seconds a row.
               handLimit = 1000;
+              # A third reader of another kind checks the handwritten rows: a match is
+              # `handwritten_confirmed`. Benchmarked 2026-12-01 on 50 rows: 1 of 17 confirmed was
+              # wrong, against 6 of 34 the model alone accepted; olmOCR-2 confirmed 20 with 3 wrong,
+              # at 100x the time. Under a second a row.
+              confirmModel = "AuditAid/PaddleOCR-VL-1.6-0.9B";
+              confirmLimit = 1000;
             };
           };
           release.enable = false;
@@ -550,6 +555,8 @@
           "qwen3-embedding:4b"
           # Reads the text of scanned House filings (`fundies-house`); ~6GB, loaded on demand.
           "qwen3-vl:8b-instruct"
+          # Confirms its handwritten rows; ~1GB.
+          "AuditAid/PaddleOCR-VL-1.6-0.9B"
         ];
       };
 

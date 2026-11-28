@@ -68,6 +68,8 @@ lib.mkIf (builtins.pathExists credentials) {
         events 10
         window 10s
       }
+      # Per-key metrics keep a histogram per client IP forever: 16 GB of heap in 8 days.
+      disable_metrics
     }
   '';
 

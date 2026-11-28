@@ -40,4 +40,16 @@
       }
     '';
   };
+
+  # Caddy held 18 GB of anonymous memory after eight days against a 100 MB live
+  # Go heap: pages it had stopped using and never gave back. This build bundles
+  # github.com/KimMachineGun/automemlimit, which reads the cgroup limit and sets
+  # GOMEMLIMIT from it, so a cap here is what makes the runtime return memory
+  # instead of sitting on its high-water mark. MemoryHigh adds reclaim pressure
+  # before the hard backstop, and the tunnel in front of fundies.io means this
+  # process needs nowhere near 4G.
+  systemd.services.caddy.serviceConfig = {
+    MemoryHigh = "3G";
+    MemoryMax = "4G";
+  };
 }

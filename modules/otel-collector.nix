@@ -5,7 +5,11 @@
 {
   services.opentelemetry-collector = {
     enable = true;
-    package = pkgs.callPackage ../packages/otelcol-contrib.nix { };
+    # nixpkgs' opentelemetry-collector-contrib - renamed from the upstream
+    # `otelcol-contrib` - is 0.166.0 here, the current release, and builds from
+    # source through the OCB builder. It substitutes from cache.nixos.org, so
+    # there is no reason to fetch the release tarball ourselves.
+    package = pkgs.opentelemetry-collector-contrib;
     # The file_storage directory only exists at runtime (StateDirectory); point
     # validation at /tmp instead of disabling it.
     validateConfigOverrides = [ "extensions::file_storage::directory=/tmp" ];

@@ -24,7 +24,7 @@
 
     # "on" would `cargo install` a newer release over itself and re-exec. Against
     # a read-only store path that is either a failure or a silent divergence from
-    # what nix installed, so updates come from bumping packages/ai/symposium.nix.
+    # what nix installed, so updates come with the nixpkgs bump.
     auto-update = "off"
 
     [[agent]]
@@ -53,10 +53,6 @@
     # Consent for plugins embedded in dependencies. Deliberately empty: a crate
     # you depend on is not automatically allowed to add instructions to an agent,
     # and `auto-enable = ["*"]` would hand that power to every crate in the tree.
-    #
-    # 0.4.0 parses this table but does not act on it yet - the gating is
-    # documented ahead of the release. Stated now so the default is explicit
-    # rather than inherited the day a version bump starts honouring it.
     [plugins]
     auto-enable = [ ]
     use = [ ]
