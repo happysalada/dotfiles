@@ -97,11 +97,12 @@ let
         matcher = "";
       }
     ];
-    # hyperresearch's run gate; its install wrote no timeout, so codex runs it at 600s.
+    # hyperresearch's run gate, through a stable wrapper: its install wrote no
+    # timeout, so codex runs it at 600s, and its store path changes on rebuilds.
     "/home/yt/dotfiles" = [
       {
         event = "stop";
-        command = "${hyperresearch}/bin/hyperresearch run stop-gate";
+        command = "bash '${hyperresearchStopGate}'";
         timeout = 600;
       }
     ];
@@ -109,6 +110,10 @@ let
 
   # Same derivation ai.nix installs, so the hashed store path follows its upgrades.
   hyperresearch = pkgs.callPackage ../../packages/ai/hyperresearch.nix { };
+
+  # The project hook cannot name that store path: codex hashes the exact command,
+  # and the path changes on every rebuild. This fixed target is what it hashes.
+  hyperresearchStopGate = "${config.home.homeDirectory}/.codex/hyperresearch-stop-gate.sh";
 
   # For these events codex takes no matcher and drops whatever the file carries,
   # so hashing the file's matcher here would produce a hash codex never computes.
@@ -326,6 +331,12 @@ in
     # its SessionStart entry are declared above; see packages/ai.nix for why
     # `herdr integration install codex` must not be run.
     ".codex/herdr-agent-state.sh".source = "${pkgs.herdr}/share/herdr/integrations/codex/herdr-agent-state.sh";
+
+    # Stable target for the project stop-gate hook; see hyperresearchStopGate.
+    ".codex/hyperresearch-stop-gate.sh".text = ''
+      #!${pkgs.runtimeShell}
+      exec ${hyperresearch}/bin/hyperresearch run stop-gate "$@"
+    '';
   }
   // lib.mapAttrs' (
     name: source: lib.nameValuePair ".codex/agents/${name}.toml" { inherit source; }

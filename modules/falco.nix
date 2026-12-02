@@ -41,6 +41,19 @@ in
         condition = ''proc.name in (".swaylock-wrapp", userborn, "gdm-session-wor")'';
         override.condition = "replace";
       }
+      {
+        # Chromium's crashpad handler ptrace-attaches to renderers by design,
+        # and crw's headless Chromium produces a burst of them.
+        list = "known_ptrace_binaries";
+        items = [ "chrome_crashpad" ];
+        override.items = "append";
+      }
+      {
+        # The fundies review runs strace under codex; other strace users still alert.
+        rule = "PTRACE attached to process";
+        condition = "and not (proc.name = strace and proc.pname = codex)";
+        override.condition = "append";
+      }
     ];
   };
 
