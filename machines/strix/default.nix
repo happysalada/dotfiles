@@ -993,11 +993,20 @@
             # opencode2 and claude-code all come down as downloads. A miss would
             # not break anything, it would build that one package here.
             "https://cache.numtide.com"
+
+            # carries cudaPackages and CUDA-variant apps, which Hydra never
+            # builds - without it every cuda13 toolkit bump is a local compile.
+            # Its key is named without the usual -1 suffix; the name is what
+            # the signature carries, so it is trusted as-is. Its ollama build
+            # uses the default CUDA arch list, so narrowing `cudaCapabilities`
+            # in the nixpkgs block below would take it back off the cache.
+            "https://cache.nixos-cuda.org"
           ];
           trusted-public-keys = [
             "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
             "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
             "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+            "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
           ];
         };
         extraOptions = ''
@@ -1232,8 +1241,11 @@
 
       nixpkgs = {
         config.allowUnfree = true;
-        # the 4090 only (sm_89); the default list builds ten arches per .cu
-        config.cudaCapabilities = [ "8.9" ];
+        # No `cudaCapabilities` here. Narrowing it to sm_89 did shrink the
+        # local ollama-cuda build (747 MiB, one arch), but it also changed the
+        # derivation's arch list, so the one build cache.nixos-cuda.org has
+        # (all ten arches, 1.2 GiB) stopped matching and every nixpkgs bump
+        # recompiled. sm_89 is in the default list, so the 4090 is still native.
         overlays = [
           # puts `rust-bin` in scope for packages/dev/rust-toolchain.nix.
           # Everything it provides is fetched from static.rust-lang.org rather
