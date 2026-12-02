@@ -1,6 +1,5 @@
 # rustic with the cache temp-file collision fixed: two threads writing the same
-# pack's cache file raced on one `<id>-tmp-` name. Shared by rustic.nix and
-# rustic-local.nix.
+# pack's cache file raced on one `<id>-tmp-` name. Used by rustic.nix.
 pkgs:
 pkgs.rustic.overrideAttrs (old: {
   cargoDeps = pkgs.runCommand "rustic-cargo-deps-patched" { } ''

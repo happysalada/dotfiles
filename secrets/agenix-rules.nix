@@ -44,9 +44,9 @@ in
   "b2.credentials.age".publicKeys = [ yt_at_strix ];
   "b2-comics.credentials.age".publicKeys = [ yt_at_strix ];
 
-  # Repository password of the local restic backup on the second drive
-  # (modules/restic-local.nix). Same warning as rustic's: losing it loses the
-  # backups, so keep a copy outside this machine.
+  # Password of the retired local rustic repository on the second drive, still
+  # needed to read it until that repository is deleted. Losing it makes the
+  # repository unreadable, so keep the off-machine copy until then.
   "rustic-local.password.age".publicKeys = [ yt_at_strix ];
 
   # Meilisearch master key (modules/meilisearch.nix). strix only for now, same

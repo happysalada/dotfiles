@@ -6,7 +6,7 @@
 # `warn`/`critical` are free-space %. The primary keeps ~15% as working headroom.
 const disks = [
   { name: "primary", mount: "/", warn: 20, critical: 15, hint: "`dua i /` or `nh clean all` shrinks it" }
-  { name: "backup", mount: "/mnt/backup", warn: 15, critical: 8, hint: "rustic-local-forget prunes it; check the retention in modules/rustic-local.nix" }
+  { name: "backup", mount: "/mnt/backup", warn: 15, critical: 8, hint: "the retired local rustic repository is on it; remove /mnt/backup/rustic to reclaim the space" }
 ]
 
 def main [] {

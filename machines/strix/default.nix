@@ -110,14 +110,13 @@
         # the machine for the run. See modules/rustic.nix.
         ../../modules/rustic.nix
 
-        # Nearby backups of /home and /var/lib/fundies onto the second drive,
-        # from snapshots that exist only during a run. Replaces the btrbk
-        # job below once its cutover is done: docs/rustic-local-backup.md.
-        ../../modules/rustic-local.nix
-
         # Monthly scrub and weekly balance of both disks; the balance hands
         # empty metadata chunks back, which btrfs never does on its own.
         ../../modules/btrfs-maintenance.nix
+
+        # Desktop alert when the root filesystem crosses a free-space
+        # threshold, so a full disk is seen before something fails to write.
+        ../../modules/storage-space-alert.nix
 
         # fundies: the backend, frontend and data pipelines from the project's
         # own flake. Meilisearch and the loopback Caddy are wired by that module.
@@ -815,10 +814,9 @@
       };
 
       # Cargo's target/ is build output that changes on every compile. A nested
-      # btrfs subvolume is skipped by snapshots, so the rustic-local run leaves it
-      # out and the data stays on this disk. It used to spare btrbk's weekly send
-      # the churn as well; the mount is kept because target/ outgrowing the root
-      # subvolume is still worth avoiding.
+      # btrfs subvolume is skipped by snapshots, so backup runs leave it out and
+      # the data stays on this disk; the mount also keeps target/ out of the
+      # root subvolume.
       fileSystems."/home/yt/dev/fundies/target" = {
         device = config.fileSystems."/".device;
         fsType = "btrfs";
@@ -858,15 +856,17 @@
       systemd.services.fundies-ownership-exports.restartIfChanged = false;
       systemd.services.rustic-backup.restartIfChanged = false;
       systemd.services.rustic-check.restartIfChanged = false;
-      systemd.services.rustic-local-backup.restartIfChanged = false;
-      systemd.services.rustic-local-check.restartIfChanged = false;
-      systemd.services.rustic-local-forget.restartIfChanged = false;
+      systemd.services.rustic-fundies-backup.restartIfChanged = false;
 
       # Disabled: iextrading.com/api/1.0/hist returns 403, so every run fails.
       # Re-enable once IEX prices have a replacement source.
       systemd.timers.fundies-iex.enable = false;
 
       services.pulseaudio.enable = false;
+      # No screen reader here, and speechd's mbrola voices are ~700MB. GNOME's
+      # orca requires speechd, so it goes too.
+      services.orca.enable = false;
+      services.speechd.enable = false;
       security.rtkit.enable = true;
       services.pipewire = {
         enable = true;
@@ -1010,7 +1010,7 @@
           ];
         };
         extraOptions = ''
-          keep-outputs = true
+          keep-outputs = false
           keep-derivations = true
           builders-use-substitutes = true
           connect-timeout = 5

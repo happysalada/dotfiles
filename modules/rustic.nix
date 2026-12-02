@@ -123,90 +123,141 @@ let
   # the backup and the check cannot drift into reading the repository differently;
   # it takes the local cache directory because rustic locks that directory, and two
   # units sharing one would fail each other rather than wait.
-  configScript = cacheDir: ''
-    set -euo pipefail
+  configScript =
+    {
+      cacheDir,
+      repoRoot ? root,
+      globs ? excludes,
+      keep ? {
+        daily = 14;
+        weekly = 8;
+        monthly = 6;
+      },
+    }:
+    ''
+      set -euo pipefail
 
-    # The agenix file is a shell-syntax list of assignments, so it is sourced
-    # rather than parsed: systemd's EnvironmentFile silently drops a line it
-    # cannot read, which is how a run with no bucket id reached opendal and
-    # failed with "bucket_id is empty" thirteen milliseconds in. Nothing is
-    # exported from here - the values are written into the config below - but
-    # each one is required by name, so an empty or missing line fails with the
-    # name of the line to fix.
-    # shellcheck disable=SC1091
-    . ${lib.escapeShellArg config.age.secrets.b2-credentials.path}
+      # The agenix file is a shell-syntax list of assignments, so it is sourced
+      # rather than parsed: systemd's EnvironmentFile silently drops a line it
+      # cannot read, which is how a run with no bucket id reached opendal and
+      # failed with "bucket_id is empty" thirteen milliseconds in. Nothing is
+      # exported from here - the values are written into the config below - but
+      # each one is required by name, so an empty or missing line fails with the
+      # name of the line to fix.
+      # shellcheck disable=SC1091
+      . ${lib.escapeShellArg config.age.secrets.b2-credentials.path}
 
-    : "''${RUSTIC_REPO_OPT_APPLICATION_KEY_ID:?b2-credentials: RUSTIC_REPO_OPT_APPLICATION_KEY_ID is unset or empty}"
-    : "''${RUSTIC_REPO_OPT_APPLICATION_KEY:?b2-credentials: RUSTIC_REPO_OPT_APPLICATION_KEY is unset or empty}"
-    : "''${RUSTIC_REPO_OPT_BUCKET_ID:?b2-credentials: RUSTIC_REPO_OPT_BUCKET_ID is unset or empty}"
+      : "''${RUSTIC_REPO_OPT_APPLICATION_KEY_ID:?b2-credentials: RUSTIC_REPO_OPT_APPLICATION_KEY_ID is unset or empty}"
+      : "''${RUSTIC_REPO_OPT_APPLICATION_KEY:?b2-credentials: RUSTIC_REPO_OPT_APPLICATION_KEY is unset or empty}"
+      : "''${RUSTIC_REPO_OPT_BUCKET_ID:?b2-credentials: RUSTIC_REPO_OPT_BUCKET_ID is unset or empty}"
 
-    # A value written in quotes can carry padding, and padding is not part of
-    # any credential - sent as part of the key it becomes an auth failure that
-    # says nothing about the cause. Trim it and say when there was anything to
-    # trim. An unquoted trailing space never reaches the variable at all, and a
-    # CRLF-written file cannot be sourced, failing above with its line number.
-    trim() {
-      printf '%s' "$1" | sed 's/[[:space:]]*$//'
-    }
-    key_id=$(trim "$RUSTIC_REPO_OPT_APPLICATION_KEY_ID")
-    key=$(trim "$RUSTIC_REPO_OPT_APPLICATION_KEY")
-    bucket_id=$(trim "$RUSTIC_REPO_OPT_BUCKET_ID")
+      # A value written in quotes can carry padding, and padding is not part of
+      # any credential - sent as part of the key it becomes an auth failure that
+      # says nothing about the cause. Trim it and say when there was anything to
+      # trim. An unquoted trailing space never reaches the variable at all, and a
+      # CRLF-written file cannot be sourced, failing above with its line number.
+      trim() {
+        printf '%s' "$1" | sed 's/[[:space:]]*$//'
+      }
+      key_id=$(trim "$RUSTIC_REPO_OPT_APPLICATION_KEY_ID")
+      key=$(trim "$RUSTIC_REPO_OPT_APPLICATION_KEY")
+      bucket_id=$(trim "$RUSTIC_REPO_OPT_BUCKET_ID")
 
-    trimmed=""
-    [ "$key_id" = "$RUSTIC_REPO_OPT_APPLICATION_KEY_ID" ] || trimmed="$trimmed RUSTIC_REPO_OPT_APPLICATION_KEY_ID"
-    [ "$key" = "$RUSTIC_REPO_OPT_APPLICATION_KEY" ] || trimmed="$trimmed RUSTIC_REPO_OPT_APPLICATION_KEY"
-    [ "$bucket_id" = "$RUSTIC_REPO_OPT_BUCKET_ID" ] || trimmed="$trimmed RUSTIC_REPO_OPT_BUCKET_ID"
-    [ -z "$trimmed" ] || echo "b2-credentials: trimmed trailing whitespace from$trimmed" >&2
+      trimmed=""
+      [ "$key_id" = "$RUSTIC_REPO_OPT_APPLICATION_KEY_ID" ] || trimmed="$trimmed RUSTIC_REPO_OPT_APPLICATION_KEY_ID"
+      [ "$key" = "$RUSTIC_REPO_OPT_APPLICATION_KEY" ] || trimmed="$trimmed RUSTIC_REPO_OPT_APPLICATION_KEY"
+      [ "$bucket_id" = "$RUSTIC_REPO_OPT_BUCKET_ID" ] || trimmed="$trimmed RUSTIC_REPO_OPT_BUCKET_ID"
+      [ -z "$trimmed" ] || echo "b2-credentials: trimmed trailing whitespace from$trimmed" >&2
 
-    # What is left is written into a TOML basic string and sent to B2 as-is,
-    # so only the shapes that cannot be a credential are refused; whether the
-    # value is right is B2's answer, not this script's. Refusing on a charset
-    # instead would turn a legitimate key into a failure of our own making.
-    plain() {
-      case "$2" in
-        "") echo "b2-credentials: $1 is empty" >&2; exit 1 ;;
-        *[[:space:]]*) echo "b2-credentials: $1 contains whitespace" >&2; exit 1 ;;
-        *'"'* | *\\*) echo "b2-credentials: $1 contains a quote or a backslash" >&2; exit 1 ;;
-        *[![:print:]]*) echo "b2-credentials: $1 contains a control character" >&2; exit 1 ;;
-      esac
-    }
-    plain RUSTIC_REPO_OPT_APPLICATION_KEY_ID "$key_id"
-    plain RUSTIC_REPO_OPT_APPLICATION_KEY "$key"
-    plain RUSTIC_REPO_OPT_BUCKET_ID "$bucket_id"
+      # What is left is written into a TOML basic string and sent to B2 as-is,
+      # so only the shapes that cannot be a credential are refused; whether the
+      # value is right is B2's answer, not this script's. Refusing on a charset
+      # instead would turn a legitimate key into a failure of our own making.
+      plain() {
+        case "$2" in
+          "") echo "b2-credentials: $1 is empty" >&2; exit 1 ;;
+          *[[:space:]]*) echo "b2-credentials: $1 contains whitespace" >&2; exit 1 ;;
+          *'"'* | *\\*) echo "b2-credentials: $1 contains a quote or a backslash" >&2; exit 1 ;;
+          *[![:print:]]*) echo "b2-credentials: $1 contains a control character" >&2; exit 1 ;;
+        esac
+      }
+      plain RUSTIC_REPO_OPT_APPLICATION_KEY_ID "$key_id"
+      plain RUSTIC_REPO_OPT_APPLICATION_KEY "$key"
+      plain RUSTIC_REPO_OPT_BUCKET_ID "$bucket_id"
 
-    # Lengths only, no values: if these differ from what the file holds, the
-    # file has padding or a stray character; if they match and B2 still
-    # refuses, the problem is the credential itself, not how it is read.
-    printf 'b2-credentials: key id %d chars, key %d chars, bucket id %d chars\n' \
-      "''${#key_id}" "''${#key}" "''${#bucket_id}" >&2
+      # Lengths only, no values: if these differ from what the file holds, the
+      # file has padding or a stray character; if they match and B2 still
+      # refuses, the problem is the credential itself, not how it is read.
+      printf 'b2-credentials: key id %d chars, key %d chars, bucket id %d chars\n' \
+        "''${#key_id}" "''${#key}" "''${#bucket_id}" >&2
 
-    mkdir -p "$XDG_CONFIG_HOME/rustic"
-    # 0600 from creation, so the key is never briefly more readable than that.
-    install -m 0600 /dev/null "$XDG_CONFIG_HOME/rustic/rustic.toml"
-    # The credential lines belong to [repository.options], which is why the
-    # table is opened here rather than after everything else.
-    cat > "$XDG_CONFIG_HOME/rustic/rustic.toml" <<CONFIG
-    [repository]
-    repository = "opendal:b2"
-    password-file = "${config.age.secrets.rustic-password.path}"
-    cache-dir = "${cacheDir}"
+      mkdir -p "$XDG_CONFIG_HOME/rustic"
+      # 0600 from creation, so the key is never briefly more readable than that.
+      install -m 0600 /dev/null "$XDG_CONFIG_HOME/rustic/rustic.toml"
+      # The credential lines belong to [repository.options], which is why the
+      # table is opened here rather than after everything else.
+      cat > "$XDG_CONFIG_HOME/rustic/rustic.toml" <<CONFIG
+      [repository]
+      repository = "opendal:b2"
+      password-file = "${config.age.secrets.rustic-password.path}"
+      cache-dir = "${cacheDir}"
 
-    [repository.options]
-    bucket = "${bucket}"
-    root = "${root}"
-    bucket_id = "$bucket_id"
-    application_key_id = "$key_id"
-    application_key = "$key"
+      [repository.options]
+      bucket = "${bucket}"
+      root = "${repoRoot}"
+      bucket_id = "$bucket_id"
+      application_key_id = "$key_id"
+      application_key = "$key"
 
-    [backup]
-    globs = ${builtins.toJSON excludes}
+      [backup]
+      globs = ${builtins.toJSON globs}
 
-    [forget]
-    prune = true
-    keep-daily = 14
-    keep-weekly = 8
-    keep-monthly = 6
-    CONFIG
+      [forget]
+      prune = true
+      keep-daily = ${toString keep.daily}
+      keep-weekly = ${toString keep.weekly}
+      keep-monthly = ${toString keep.monthly}
+      CONFIG
+    '';
+
+  # /var/lib/fundies, in its own repository: it needs shorter retention than
+  # /home, and a forget there must not prune /home's snapshots. It is a plain
+  # directory of the top-level subvolume, so the whole of `/` is snapshotted and
+  # only this tree is read: a live SQLite file copied while a writer is busy is
+  # not a database. Anything that can be rebuilt from the archive is excluded;
+  # globs are anchored at the snapshot's var/lib/fundies, where the run starts.
+  fundiesSnapshot = "/.rustic-snapshots/b2-fundies";
+
+  fundiesKeep = {
+    daily = 7;
+    weekly = 4;
+    monthly = 2;
+  };
+
+  fundiesExcludes = [
+    # Re-extracted from the archive by fundies-filing-text; 345 GB that changes daily
+    "!/filings/filing_text.sqlite"
+    "!/filings/filing_text.sqlite-wal"
+    "!/filings/filing_text.sqlite-shm"
+    # Vector index, rebuilt from the full text
+    "!/filings/qdrant"
+    "!/filings/qdrant/**"
+    # IEX pcap downloads; the source returns 403 and the timer is off
+    "!/prices/tmp"
+    "!/prices/tmp/**"
+    # Copied into serving objects on publication
+    "!/publication-work/*/candidate"
+    "!/publication-work/*/candidate/**"
+    # In the R2 bucket, not here
+    "!/store/blobs"
+    "!/store/blobs/**"
+    "!/store/blobs.local/**"
+    "!/store/.scratch/**"
+  ];
+
+  # Also after a kill, so no snapshot outlives its run.
+  dropFundiesSnapshot = pkgs.writeShellScript "rustic-fundies-drop-snapshot" ''
+    [ ! -e ${fundiesSnapshot} ] || ${pkgs.btrfs-progs}/bin/btrfs subvolume delete ${fundiesSnapshot}
   '';
 
   # One of these per unit that can fail, wired to it with OnFailure. It runs as the
@@ -260,6 +311,8 @@ in
     # The check's own cache: rustic locks the directory it uses, so sharing one
     # would make the two units fail each other instead of waiting.
     "d /var/cache/rustic-check 0755 root root -"
+    "d /var/cache/rustic-fundies 0755 root root -"
+    "d /.rustic-snapshots 0700 root root -"
   ];
 
   systemd.services.rustic-backup = {
@@ -281,7 +334,7 @@ in
       IOSchedulingClass = "idle";
     };
     script = ''
-      ${configScript "/var/cache/rustic"}
+      ${configScript { cacheDir = "/var/cache/rustic"; }}
 
       # `--init` creates a repository only when its `config` object is absent. One
       # whose `config` survived but whose `keys/` object did not - what a partial
@@ -336,19 +389,90 @@ in
       IOSchedulingClass = "idle";
     };
     script = ''
-      ${configScript "/var/cache/rustic-check"}
+      ${configScript { cacheDir = "/var/cache/rustic-check"; }}
 
       ${rustic}/bin/rustic check --read-data --read-data-subset 1%
     '';
   };
 
+  systemd.services.rustic-fundies-backup = {
+    description = "Offsite backup of /var/lib/fundies to Backblaze B2";
+    onFailure = [ "rustic-fundies-backup-failed.service" ];
+
+    serviceConfig = {
+      Type = "oneshot";
+      RuntimeDirectory = "rustic-fundies-backup";
+      RuntimeDirectoryMode = "0700";
+      Environment = "XDG_CONFIG_HOME=/run/rustic-fundies-backup";
+      Nice = 19;
+      CPUSchedulingPolicy = "idle";
+      IOSchedulingClass = "idle";
+      ExecStopPost = "-${dropFundiesSnapshot}";
+    };
+    script = ''
+      ${configScript {
+        cacheDir = "/var/cache/rustic-fundies";
+        repoRoot = "strix-fundies";
+        globs = fundiesExcludes;
+        keep = fundiesKeep;
+      }}
+
+      ${dropFundiesSnapshot}
+      ${pkgs.btrfs-progs}/bin/btrfs subvolume snapshot -r / ${fundiesSnapshot}
+      cd ${fundiesSnapshot}/var/lib/fundies
+
+      # A repository whose `config` survived but whose `keys/` did not fails
+      # here without saying so; see the note at the top of this file.
+      ${rustic}/bin/rustic backup --init --as-path /var/lib/fundies --tag fundies \
+        --one-file-system --no-scan --skip-if-unchanged .
+
+      ${dropFundiesSnapshot}
+      cd /
+      ${rustic}/bin/rustic forget
+    '';
+  };
+
+  # ExecStopPost skips a hard stop (power loss, forced reboot), leaving the
+  # read-only source snapshot behind; while it exists it pins every metadata
+  # block rewritten under `/`. The backup drops a leftover at its own start,
+  # but that can be a day away, so do it at boot too.
+  systemd.services.rustic-fundies-sweep = {
+    description = "Delete a fundies source snapshot a crashed backup left behind";
+    after = [ "local-fs.target" ];
+    # a Persistent catch-up run starts at boot; it must start after this
+    before = [
+      "rustic-fundies-backup.timer"
+      "rustic-fundies-backup.service"
+    ];
+    wantedBy = [ "timers.target" ];
+    # RuntimeDirectory exists only while the backup is running
+    unitConfig.ConditionPathExists = "!/run/rustic-fundies-backup";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${dropFundiesSnapshot}";
+      Nice = 19;
+      IOSchedulingClass = "idle";
+    };
+  };
+
   systemd.services.rustic-backup-failed = failureNotice "rustic-backup";
   systemd.services.rustic-check-failed = failureNotice "rustic-check";
+  systemd.services.rustic-fundies-backup-failed = failureNotice "rustic-fundies-backup";
 
   systemd.timers.rustic-backup = {
     wantedBy = [ "timers.target" ];
     timerConfig = {
       OnCalendar = "*-*-* 00:00:00";
+      Persistent = true;
+      WakeSystem = true;
+    };
+  };
+
+  # After the /home run, which takes minutes; both wake the machine.
+  systemd.timers.rustic-fundies-backup = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "*-*-* 00:30:00";
       Persistent = true;
       WakeSystem = true;
     };

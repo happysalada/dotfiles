@@ -68,7 +68,8 @@
     ];
   };
 
-  # The backup target on the second drive: rustic-local's repository lives here.
+  # The second drive: the retired local rustic repository still lives here, and
+  # nothing writes to it now. It stays mounted for scrub and balance.
   # Unlocked after boot with a key kept on the encrypted root, not in the initrd,
   # and nofail throughout: a dead backup drive costs the backups, never the boot.
   environment.etc.crypttab.text = ''

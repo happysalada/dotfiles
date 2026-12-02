@@ -7,24 +7,25 @@
   ...
 }:
 let
-  # Metadata chunks are never handed back on their own; this returns the ones
-  # under half full, and data chunks under 5%, to the unallocated pool.
+  # The usage filters live in the script: a fixed threshold goes dead once the
+  # filesystem fills past it, and a filter below the fill selects nothing.
   balanceService = fs: {
     name = "btrfs-balance-${fs.name}";
     value = {
       description = "Balance sparse btrfs chunks on ${fs.path}";
       # the backup drive is nofail and may be absent
       unitConfig.ConditionPathIsMountPoint = fs.path;
+      path = [ pkgs.btrfs-progs ];
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = "${lib.getExe' pkgs.btrfs-progs "btrfs"} balance start -musage=50 -dusage=5 ${fs.path}";
+        ExecStart = "${pkgs.nushell}/bin/nu --no-config-file ${./btrfs-balance.nu} ${fs.path}";
         Nice = 19;
         IOSchedulingClass = "idle";
       };
     };
   };
 
-  # Tuesdays, clear of the Sunday forget, Wednesday check and the monthly scrub.
+  # Tuesdays, clear of the nightly backups, the monthly check and the scrub.
   balanceTimer = fs: {
     name = "btrfs-balance-${fs.name}";
     value = {
@@ -51,7 +52,7 @@ in
   services.btrfs.autoScrub = {
     enable = true;
     fileSystems = map (fs: fs.path) filesystems;
-    # after rustic-local's 03:30 run; the units run at idle IO priority
+    # clear of the nightly backups; the units run at idle IO priority
     interval = "*-*-01 04:30:00";
   };
 
