@@ -1087,28 +1087,16 @@
       };
 
       # The job writes flake.lock in my working tree, so it runs as me, and only
-      # the flip is elevated. No narrower grant exists to hand out: the flip is
-      # "choose what root boots into", and nixos-rebuild re-execs into the
-      # nixos-rebuild built from this flake before it ever gets there, so every
-      # rule that could match is root-equivalent. Binaries rather than argument
-      # lists, so the same grant covers the weekly run and my own switch
-      # instead of going stale the next time either flag set changes.
-      security.sudo.extraRules = [
-        {
-          users = [ "yt" ];
-          commands = [
-            # as my shell resolves it, and as the unit's ExecStart names it.
-            {
-              command = "/run/current-system/sw/bin/nixos-rebuild";
-              options = [ "NOPASSWD" ];
-            }
-            {
-              command = "/nix/store/*-nixos-rebuild-ng-*/bin/nixos-rebuild";
-              options = [ "NOPASSWD" ];
-            }
-          ];
-        }
-      ];
+      # the flip is elevated.
+      #
+      # Passwordless, rather than a password at the end of every switch. The
+      # prompt gated nothing: the nixos-rebuild grant this replaces already let
+      # this account activate any config (the weekly job below does exactly that
+      # with `sudo -n`). The one command that actually needed it was
+      # `nh os switch`, and no narrower rule can cover it: nh elevates by
+      # re-execing itself as `sudo env … nh __privileged`, which sudo matches as
+      # `env`, and allowing `env` with SETENV is equivalent to allowing ALL.
+      security.sudo.wheelNeedsPassword = false;
 
       systemd.services.nixos-upgrade = {
         # sudo is a setuid wrapper, and the module's PATH has neither it nor
@@ -1618,7 +1606,7 @@
             with pkgs;
             [
               # process viewer is `bottom` (btm), from basic_cli_set.nix below
-              nvtopPackages.full # intel + nvidia
+              nvtop # intel + nvidia
               smartmontools
               pciutils
               usbutils

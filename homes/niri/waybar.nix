@@ -64,7 +64,7 @@
       '';
       return-type = "json";
       interval = 10;
-      on-click = "${pkgs.ghostty}/bin/ghostty -e ${pkgs.nvtopPackages.full}/bin/nvtop";
+      on-click = "${pkgs.ghostty}/bin/ghostty -e ${pkgs.nvtop}/bin/nvtop";
     };
 
     cpu = {

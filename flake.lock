@@ -165,11 +165,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796209109,
-        "narHash": "sha256-NmJJMj+yziUImQi0JG2rH601KbxH/0k0WTQtS2AWXAw=",
+        "lastModified": 1796211875,
+        "narHash": "sha256-2A4QXR4Dd6F84Uiit5TQlRxeQI8vKM4whHM/hBYEzeA=",
         "ref": "refs/heads/main",
-        "rev": "2c784335f05e7e7425acc3e8ac7f11affca0b653",
-        "revCount": 114,
+        "rev": "2b9226b5d5cb662e7c25bbcef5f06515fbf68e46",
+        "revCount": 116,
         "type": "git",
         "url": "ssh://git@github.com/happysalada/fundies"
       },
@@ -185,11 +185,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796197582,
-        "narHash": "sha256-QDTtyrKurbst6a/21bVTcRs9Ag7zOe19q+78gf2pDMk=",
+        "lastModified": 1796206379,
+        "narHash": "sha256-Z+u6dgTfVBXKv9xWGMzQif/OOcCyhJhVuqHYYIzYuA0=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "877b0e8cbd1f7c53fd534578a9460ab82eb09cc8",
+        "rev": "295f61acff826eaff102259e13a929d6d35bea12",
         "type": "github"
       },
       "original": {
@@ -333,11 +333,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796052521,
-        "narHash": "sha256-bUJQB423DC26pCIu4+DcBunRJwoyz7GZxKD/k/NKUjg=",
+        "lastModified": 1796090349,
+        "narHash": "sha256-5srci57zsJ5GoJXaLjCpxTUI/D8FJTt+uDCcC4gMcC0=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "19160084b0cc42000496021458929aa1b5c34f81",
+        "rev": "478c8314389ef60a6286b825d8ab363ab62f73bd",
         "type": "github"
       },
       "original": {

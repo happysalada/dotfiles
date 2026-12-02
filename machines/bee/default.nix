@@ -358,7 +358,7 @@ in
               #     torch = torchWithRocm;
               #   };
               # })
-              nvtopPackages.amd # GPU usage
+              nvtop # GPU usage
               btop # top with cpu freq
               smartmontools
               intentrace # better strace
