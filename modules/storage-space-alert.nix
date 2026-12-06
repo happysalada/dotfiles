@@ -191,6 +191,11 @@ in
     systemd.services.storage-space-alert = {
       description = "Alert when ${cfg.path} is running out of space";
       wantedBy = [ ];
+      path = [
+        pkgs.coreutils
+        pkgs.btrfs-progs
+        pkgs.libnotify
+      ];
       serviceConfig = {
         Type = "oneshot";
         User = cfg.user;
@@ -208,11 +213,6 @@ in
           "STATE_DIR=/var/lib/storage-space-alert"
           "XDG_RUNTIME_DIR=/run/user/%U"
           "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/%U/bus"
-        ];
-        path = [
-          pkgs.coreutils
-          pkgs.btrfs-progs
-          pkgs.libnotify
         ];
         ExecStart = "${lib.getExe pkgs.nushell} --no-config-file ${script}";
       };
