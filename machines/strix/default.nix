@@ -110,7 +110,7 @@
         # the machine for the run. See modules/rustic.nix.
         ../../modules/rustic.nix
 
-        # Monthly scrub and weekly balance of both disks; the balance hands
+        # Monthly scrub and daily balance of both disks; the balance hands
         # empty metadata chunks back, which btrfs never does on its own.
         ../../modules/btrfs-maintenance.nix
 

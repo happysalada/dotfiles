@@ -439,6 +439,11 @@ let
       # and is read from the cwd, so launching is how a session gets its grant.
       bash = "enforce";
       network = true;
+      # The Fundies checkout is a separate repository, so a session launched in
+      # ~/dotfiles could not read its build tree, let alone edit it. Name it here
+      # rather than making the agent's cwd fundies, which would put the dotfiles
+      # and fundies sessions in each other's way.
+      allow_write = [ "/home/yt/dev/fundies" ];
     };
   }
   // lib.optionalAttrs (plugins != [ ]) { inherit plugins; };

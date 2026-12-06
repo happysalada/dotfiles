@@ -1,8 +1,8 @@
 #!/usr/bin/env nu
-# Weekly balance for one btrfs filesystem. A usage filter only selects chunks
+# Daily balance for one btrfs filesystem. A usage filter only selects chunks
 # below its threshold, so a fixed one goes dead once the filesystem fills past
 # it: the data balance escalates until there is room for another metadata
-# chunk, and metadata is only compacted when enough of it is wasted.
+# chunk, and metadata is compacted only when it cannot grow.
 
 def main [path: string, --dry-run] {
   balance-data $path $dry_run
@@ -23,33 +23,17 @@ def balance-data [path: string, dry_run: bool] {
   }
 }
 
-# Compaction only pays once this much metadata sits in chunks it can be moved
-# out of; below it the cheap filter alone keeps the sparse tail in check.
-const min_waste = 8589934592
-
+# Compaction only pays when metadata cannot grow: relocating chunks under 95%
+# used is the expensive pass, and it is worth it only for the unallocated space
+# it returns. With headroom, the cheap filter keeps the sparse tail in check.
 def balance-metadata [path: string, dry_run: bool] {
-  let m = (metadata-usage $path)
-  # Below the waste trigger the sparse tail is small and the cheap filter is
-  # enough; above it, compact almost everything so the returned chunks pay for
-  # the rewrite.
-  let filter = if ($m.total - $m.used) >= $min_waste { "-musage=95" } else { "-musage=50" }
+  let filter = if (unallocated $path) < $min_unallocated { "-musage=95" } else { "-musage=50" }
   balance $path $filter $dry_run
 }
 
 def balance [path: string, filter: string, dry_run: bool] {
   print $"btrfs balance start ($filter) ($path)"
   if not $dry_run { ^btrfs balance start $filter $path }
-}
-
-# "Metadata, DUP: total=824633720832, used=605247762432"
-def metadata-usage [path: string] {
-  let fields = (^btrfs filesystem df --raw $path
-    | lines
-    | where {|l| $l | str starts-with 'Metadata' }
-    | first
-    | parse --regex 'total=(?<total>\d+), used=(?<used>\d+)'
-    | first)
-  { total: ($fields.total | into int), used: ($fields.used | into int) }
 }
 
 # "    Device unallocated:              181463420928"

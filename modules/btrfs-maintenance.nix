@@ -1,4 +1,4 @@
-# Scheduled btrfs upkeep for both disks: a monthly scrub and a weekly balance.
+# Scheduled btrfs upkeep for both disks: a monthly scrub and a daily balance.
 # Data is the `single` profile, so a scrub detects bad data but can only repair
 # metadata (DUP); it tells you when to restore from backup.
 {
@@ -16,6 +16,8 @@ let
       # the backup drive is nofail and may be absent
       unitConfig.ConditionPathIsMountPoint = fs.path;
       path = [ pkgs.btrfs-progs ];
+      # A balance can run for hours; a switch must not abort it mid-pass.
+      restartIfChanged = false;
       serviceConfig = {
         Type = "oneshot";
         ExecStart = "${pkgs.nushell}/bin/nu --no-config-file ${./btrfs-balance.nu} ${fs.path}";
@@ -25,13 +27,13 @@ let
     };
   };
 
-  # Tuesdays, clear of the nightly backups, the monthly check and the scrub.
+  # Daily, after the nightly backups and clear of the monthly check and scrub.
   balanceTimer = fs: {
     name = "btrfs-balance-${fs.name}";
     value = {
       wantedBy = [ "timers.target" ];
       timerConfig = {
-        OnCalendar = "Tue *-*-* 05:00:00";
+        OnCalendar = "*-*-* 05:00:00";
         Persistent = true;
       };
     };
