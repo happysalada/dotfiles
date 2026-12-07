@@ -243,6 +243,9 @@
         backend.ownershipStore = "/var/lib/fundies/ownership/ownership.sqlite";
         backend.cusipIssuerDir = "/var/lib/fundies/securities/current";
         pipelines.ownership.holderProjection.enable = true;
+        # Archive and remove 13F quarters once the export's files are verified; the server reads
+        # the files for the holder history and manager pages.
+        pipelines.ownership.managersIndex.trim = true;
         # Fund holdings (N-PORT) serving tables, built by the funds derive and its daily refresh.
         backend.fundServingDir = "/var/lib/fundies/funds/serving";
         frontend.enable = true;
