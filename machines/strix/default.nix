@@ -246,6 +246,9 @@
         # Archive and remove 13F quarters once the export's files are verified; the server reads
         # the files for the holder history and manager pages.
         pipelines.ownership.managersIndex.trim = true;
+        # A sweep reads nothing unless the release ledger holds something, so hourly costs almost
+        # nothing and keeps the pool closer to the truth; the trash purge stays nightly.
+        pipelines.gc.onCalendar = "*:10";
         # Fund holdings (N-PORT) serving tables, built by the funds derive and its daily refresh.
         backend.fundServingDir = "/var/lib/fundies/funds/serving";
         frontend.enable = true;

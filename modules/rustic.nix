@@ -248,6 +248,9 @@ let
     # Copied into serving objects on publication
     "!/publication-work/*/candidate"
     "!/publication-work/*/candidate/**"
+    # DuckDB's spill during a serving rebuild; transient, tens of GiB
+    "!/funds/serving/tmp"
+    "!/funds/serving/tmp/**"
     # In the R2 bucket, not here
     "!/store/blobs"
     "!/store/blobs/**"
