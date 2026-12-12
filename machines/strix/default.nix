@@ -191,6 +191,8 @@
         openfigi-api-key.file = ../../secrets/openfigi.api.key.age;
       };
 
+      services.postgresql.package = pkgs.postgresql_19;
+
       services.fundies = {
         enable = true;
         dataDir = "/var/lib/fundies";
