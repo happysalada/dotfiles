@@ -221,11 +221,6 @@
           cpuWeight = 50;
         };
 
-        # A pass stores ~1,600 new blobs (800 stale filers, each with submissions and
-        # company facts) and every one is an R2 Class A operation, so half-hourly is
-        # ~77k PUTs a day. Hourly is often enough for a stale filer.
-        pipelines.sweep.onCalendar = "*:0";
-
         # Both readers are enabled together and pointed at one immutable
         # manifest, so the API and the frontend cannot disagree about which
         # release they serve. The pool is append-only, so that path never
