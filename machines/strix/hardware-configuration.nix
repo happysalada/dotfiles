@@ -68,10 +68,10 @@
     ];
   };
 
-  # The second drive: the retired local rustic repository still lives here, and
-  # nothing writes to it now. It stays mounted for scrub and balance.
+  # The second drive holds PostgreSQL and the retired local Rustic repository.
+  # PostgreSQL requires this mount.
   # Unlocked after boot with a key kept on the encrypted root, not in the initrd,
-  # and nofail throughout: a dead backup drive costs the backups, never the boot.
+  # and nofail throughout, so the host can boot without this drive.
   environment.etc.crypttab.text = ''
     cryptbackup /dev/disk/by-partlabel/strix-backup /root/luks-backup.key nofail,discard
   '';

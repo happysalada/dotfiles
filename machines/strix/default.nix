@@ -191,7 +191,14 @@
         openfigi-api-key.file = ../../secrets/openfigi.api.key.age;
       };
 
-      services.postgresql.package = pkgs.postgresql_19;
+      services.postgresql = {
+        package = pkgs.postgresql_19;
+        dataDir = "/mnt/backup/postgresql/19";
+      };
+      systemd.services.postgresql.unitConfig = {
+        AssertPathIsMountPoint = "/mnt/backup";
+        AssertPathExists = "${config.services.postgresql.dataDir}/PG_VERSION";
+      };
 
       services.fundies = {
         enable = true;
@@ -232,12 +239,12 @@
         # with the proof files under /var/lib/fundies/publication-work/2026-10-23.
         releaseManifest = "/var/lib/fundies/releases/20f7b2d6437c412fe309dfe7065f14c31baabba07eb2004fe48438ff5842fc1a.json";
         backend.enable = true;
-        backend.filingTextStore = "/var/lib/fundies/filings/filing_text.sqlite";
+        backend.filingTextStore = "/var/lib/fundies/filings/filing_text";
         # Insider transactions, 5% holders and 13F holdings: read from the archive into this
         # store by `fundies-ownership` (hourly), with the SEC ownership-tier walk daily. The
         # securities join places 13F positions with companies; both are read, never written, by
         # the server.
-        backend.ownershipStore = "/var/lib/fundies/ownership/ownership.sqlite";
+        backend.ownershipStore = "/var/lib/fundies/ownership/ownership";
         backend.cusipIssuerDir = "/var/lib/fundies/securities/current";
         pipelines.ownership.holderProjection.enable = true;
         # Archive and remove 13F quarters once the export's files are verified; the server reads
