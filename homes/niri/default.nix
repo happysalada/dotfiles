@@ -30,8 +30,15 @@ let
   # a child per connection, so a count above 1 means a build is live (`nix
   # develop` and `nix repl` hold an idle connection and read as busy too).
   deferredSuspend = pkgs.writeShellScript "deferred-suspend" ''
+    sleep_inhibited() {
+      ${pkgs.systemd}/bin/systemd-inhibit --list --json=short \
+        | ${pkgs.jq}/bin/jq -e \
+          'any(.[]; .mode == "block" and (.what | split(":") | index("sleep") != null))' >/dev/null
+    }
+
     while true; do
       if [ "$(${pkgs.procps}/bin/pgrep -c -x nix-daemon)" -le 1 ] \
+        && ! sleep_inhibited \
         && ${systemctl} suspend --check-inhibitors=yes; then
         exit 0
       fi
