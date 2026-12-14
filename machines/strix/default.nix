@@ -208,6 +208,38 @@
         AssertPathExists = "${config.services.postgresql.dataDir}/PG_VERSION";
       };
 
+      # Meilisearch keeps its index on the second drive too: the first carries the pipeline's
+      # file writes. A fixed user, because a dynamic one cannot own a directory outside its
+      # state directory.
+      users.users.meilisearch = {
+        isSystemUser = true;
+        group = "meilisearch";
+      };
+      users.groups.meilisearch = { };
+      services.meilisearch.settings = {
+        db_path = "/mnt/backup/meilisearch/data";
+        dump_dir = "/mnt/backup/meilisearch/dumps";
+        snapshot_dir = "/mnt/backup/meilisearch/snapshots";
+      };
+      systemd.tmpfiles.rules = [
+        "d /mnt/backup/meilisearch 0750 meilisearch meilisearch -"
+        "d /mnt/backup/meilisearch/data 0750 meilisearch meilisearch -"
+        "d /mnt/backup/meilisearch/dumps 0750 meilisearch meilisearch -"
+        "d /mnt/backup/meilisearch/snapshots 0750 meilisearch meilisearch -"
+      ];
+      systemd.services.meilisearch = {
+        unitConfig = {
+          RequiresMountsFor = "/mnt/backup";
+          AssertPathIsMountPoint = "/mnt/backup";
+          AssertPathExists = "/mnt/backup/meilisearch/data/VERSION";
+        };
+        serviceConfig = {
+          DynamicUser = lib.mkForce false;
+          User = "meilisearch";
+          Group = "meilisearch";
+        };
+      };
+
       services.fundies = {
         enable = true;
         dataDir = "/var/lib/fundies";
