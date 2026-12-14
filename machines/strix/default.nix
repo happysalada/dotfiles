@@ -194,7 +194,15 @@
       services.postgresql = {
         package = pkgs.postgresql_19;
         dataDir = "/mnt/backup/postgresql/19";
+        settings = {
+          shared_preload_libraries = "pg_stat_statements";
+          track_io_timing = true;
+        };
       };
+      systemd.services.postgresql-setup.postStart = lib.mkAfter ''
+        ${config.services.postgresql.package}/bin/psql -X --dbname=fundies \
+          --set=ON_ERROR_STOP=1 --command='CREATE EXTENSION IF NOT EXISTS pg_stat_statements'
+      '';
       systemd.services.postgresql.unitConfig = {
         AssertPathIsMountPoint = "/mnt/backup";
         AssertPathExists = "${config.services.postgresql.dataDir}/PG_VERSION";
