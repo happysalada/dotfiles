@@ -319,6 +319,9 @@
         db_path = "/mnt/backup/meilisearch/data";
         dump_dir = "/mnt/backup/meilisearch/dumps";
         snapshot_dir = "/mnt/backup/meilisearch/snapshots";
+        # Indexing takes two thirds of the RAM unless told otherwise: 15 GB at its peak here,
+        # beside a 16 GB shared_buffers and the pipeline.
+        max_indexing_memory = "4 GiB";
       };
       systemd.tmpfiles.rules = [
         "d /mnt/backup/meilisearch 0750 meilisearch meilisearch -"
@@ -336,6 +339,7 @@
           DynamicUser = lib.mkForce false;
           User = "meilisearch";
           Group = "meilisearch";
+          MemoryHigh = "8G";
         };
       };
 
