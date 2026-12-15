@@ -69,6 +69,70 @@
       imports = [
         ./hardware-configuration.nix
 
+        # Batch units are capped, the kernel's first victims, and killed by systemd-oomd under
+        # pressure or full swap, after a 03:27 OOM took Firefox and codex and a later freeze.
+        {
+          systemd.services =
+            let
+              # The unit names the fundies modules define on this host that run batch work.
+              heavy = [
+                "fundies-funds-flow"
+                "fundies-funds-derive"
+                "fundies-funds-roll-compare"
+                "fundies-openpermid"
+                "fundies-ownership"
+                "fundies-ownership-walk"
+                "fundies-ownership-projection"
+                "fundies-ownership-exports"
+              ];
+              light = [
+                "fundies-corrections-audit"
+                "fundies-dart"
+                "fundies-edgar-corpus"
+                "fundies-edinet"
+                "fundies-esef"
+                "fundies-fetch"
+                "fundies-filing-text"
+                "fundies-filing-vocabulary"
+                "fundies-funds-fetch"
+                "fundies-funds-figi"
+                "fundies-funds-walk"
+                "fundies-gc"
+                "fundies-gc-prune"
+                "fundies-gc-purge"
+                "fundies-gc-sweep"
+                "fundies-gleif"
+                "fundies-house"
+                "fundies-house-failed"
+                "fundies-iex"
+                "fundies-index-coverage"
+                "fundies-indexes"
+                "fundies-issuer-ir"
+                "fundies-mops"
+                "fundies-openfigi"
+                "fundies-ownership-migrate"
+                "fundies-pipeline-prune"
+                "fundies-recent"
+                "fundies-search-catalog"
+                "fundies-sweep"
+              ];
+              batch = high: max: {
+                MemoryHigh = high;
+                MemoryMax = max;
+                # Above user@.service's 100 and nixbld's 250, so these go before the desktop.
+                OOMScoreAdjust = 500;
+                ManagedOOMMemoryPressure = "kill";
+                ManagedOOMSwap = "kill";
+              };
+            in
+            lib.genAttrs heavy (_: {
+              serviceConfig = batch "16G" "20G";
+            })
+            // lib.genAttrs light (_: {
+              serviceConfig = batch "8G" "12G";
+            });
+        }
+
         # clamd, freshclam, fangfrisch and the SecuriteInfo feeds, shared with
         # bee and hetz. Only what to scan stays below.
         ../../modules/clamav.nix
@@ -832,12 +896,13 @@
       # `OnFailure=` is no use here: with `Restart=on-failure` and no start limit the unit never
       # reaches the failed state, so each run's result is read after it ends instead. A stop by
       # signal (a deploy) is not a failure.
-      systemd.services.fundies-house.serviceConfig.ExecStopPost = "+${pkgs.writeShellScript "fundies-house-result" ''
-        case "$SERVICE_RESULT" in
-          exit-code|timeout|core-dump|watchdog|resources)
-            ${pkgs.systemd}/bin/systemctl start --no-block fundies-house-failed.service ;;
-        esac
-      ''}";
+      systemd.services.fundies-house.serviceConfig.ExecStopPost =
+        "+${pkgs.writeShellScript "fundies-house-result" ''
+          case "$SERVICE_RESULT" in
+            exit-code|timeout|core-dump|watchdog|resources)
+              ${pkgs.systemd}/bin/systemctl start --no-block fundies-house-failed.service ;;
+          esac
+        ''}";
       systemd.services.fundies-house-failed = {
         description = "announce that a fundies-house run failed";
         serviceConfig = {
@@ -978,7 +1043,9 @@
               --replace '{|spans|' '{|place|' \
               --replace '$spans' '$place.command'
 
-            install -Dm644 ${iets.packages.${pkgs.stdenv.hostPlatform.system}.default}/share/nushell/vendor/autoload/iets.nu \
+            install -Dm644 ${
+              iets.packages.${pkgs.stdenv.hostPlatform.system}.default
+            }/share/nushell/vendor/autoload/iets.nu \
               $out/share/nushell/vendor/autoload/iets.nu
             substituteInPlace $out/share/nushell/vendor/autoload/iets.nu \
               --replace 'do $iets_previous $spans' 'do $iets_previous $place' \
