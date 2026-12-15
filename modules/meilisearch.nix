@@ -22,6 +22,8 @@
     # repeated search does not re-run the model. Meilisearch ships this off;
     # 1024 entries is a few MB of vectors and covers the usual query set.
     settings.experimental_embedding_cache_entries = 1024;
+    # INFO logs every search and task poll; fundies alone sends thousands a minute.
+    settings.log_level = "WARN";
   };
 
   age.secrets.meilisearch-master-key = {
