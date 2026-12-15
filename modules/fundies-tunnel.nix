@@ -78,11 +78,14 @@ lib.mkIf (builtins.pathExists credentials) {
     order rate_limit before basicauth
     # Pages declare how long a shared cache may keep them (`s-maxage`, with stale-while-revalidate
     # and stale-if-error), and a crawl asks for the same ones again and again. The pool counts
-    # entries, not bytes: a page is a few hundred kilobytes at most.
+    # entries, not bytes, and a company page is over a megabyte: 300 of them is under half a gigabyte.
     cache {
+      # Without a surrogate header every response is filed under one empty tag, whose value grows
+      # by each key and is rewritten whole on each store: 17 GB of heap in two and a half hours.
+      disable_surrogate_key
       otter {
         configuration {
-          size 2000
+          size 300
         }
       }
       ttl 300s
