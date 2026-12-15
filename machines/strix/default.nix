@@ -292,6 +292,12 @@
           autovacuum_vacuum_scale_factor = 0.05;
         };
       };
+      # Strix does not import modules/caddy.nix, so its cap never applied: caddy sat at 15 GB with
+      # swap full. The cap makes the Go runtime return memory (see that module).
+      systemd.services.caddy.serviceConfig = {
+        MemoryHigh = "3G";
+        MemoryMax = "4G";
+      };
       systemd.services.postgresql-setup.postStart = lib.mkAfter ''
         ${config.services.postgresql.package}/bin/psql -X --dbname=fundies \
           --set=ON_ERROR_STOP=1 --command='CREATE EXTENSION IF NOT EXISTS pg_stat_statements'
