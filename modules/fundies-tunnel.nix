@@ -73,10 +73,29 @@ lib.mkIf (builtins.pathExists credentials) {
     }
   '';
 
-  # The directive comes from a plugin, so it needs an order and a Caddy built with it.
-  services.caddy.globalConfig = "order rate_limit before basicauth";
+  # The directives come from plugins, so they need an order and a Caddy built with them.
+  services.caddy.globalConfig = ''
+    order rate_limit before basicauth
+    # Pages declare how long a shared cache may keep them (`s-maxage`, with stale-while-revalidate
+    # and stale-if-error), and a crawl asks for the same ones again and again. The pool counts
+    # entries, not bytes: a page is a few hundred kilobytes at most.
+    cache {
+      otter {
+        configuration {
+          size 2000
+        }
+      }
+      ttl 300s
+      stale 600s
+    }
+  '';
   services.caddy.package = pkgs.caddy.withPlugins {
-    plugins = [ "github.com/mholt/caddy-ratelimit@v0.1.1-0.20260612195517-5625512f24f6" ];
-    hash = "sha256-mfY+ldXq435FoilK6fdnwk7IXWvfNi74VRAs0FtCoAE=";
+    plugins = [
+      "github.com/mholt/caddy-ratelimit@v0.1.1-0.20260612195517-5625512f24f6"
+      "github.com/caddyserver/cache-handler@v0.17.0"
+      # The storage the cache keeps its entries in; the version is the one cache-handler pins.
+      "github.com/darkweak/storages/otter/caddy@v0.0.20"
+    ];
+    hash = "sha256-VVj6ZJHkhfg8qa255F6JjzB+kXiy6P1k3DR2w/04TZY=";
   };
 }
