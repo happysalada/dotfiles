@@ -258,9 +258,38 @@
       services.postgresql = {
         package = pkgs.postgresql_19;
         dataDir = "/mnt/backup/postgresql/19";
+        # Sized for 32 cores, 62 GB shared with the pipeline, meilisearch and the page cache,
+        # SSD storage, and a 260 GB data set whose hot part is the rolling index. The defaults
+        # gave a 69% cache hit ratio, 149 GB of temp spill, and 88% of checkpoints forced by WAL.
         settings = {
           shared_preload_libraries = "pg_stat_statements";
           track_io_timing = true;
+
+          shared_buffers = "16GB";
+          effective_cache_size = "36GB";
+          work_mem = "32MB";
+          maintenance_work_mem = "2GB";
+          autovacuum_work_mem = "1GB";
+
+          random_page_cost = 1.1;
+          effective_io_concurrency = 200;
+
+          max_wal_size = "16GB";
+          min_wal_size = "4GB";
+          checkpoint_timeout = "15min";
+          checkpoint_completion_target = 0.9;
+          wal_compression = "zstd";
+          wal_buffers = "64MB";
+
+          max_worker_processes = 32;
+          max_parallel_workers = 16;
+          max_parallel_workers_per_gather = 4;
+          max_parallel_maintenance_workers = 4;
+
+          # artifacts rewrites about 130 rows per commit and has never been vacuumed.
+          autovacuum_max_workers = 6;
+          autovacuum_vacuum_cost_limit = 2000;
+          autovacuum_vacuum_scale_factor = 0.05;
         };
       };
       systemd.services.postgresql-setup.postStart = lib.mkAfter ''
