@@ -296,6 +296,9 @@
         # Fund holdings (N-PORT) serving tables, built by the funds derive and its daily refresh.
         backend.fundServingDir = "/var/lib/fundies/funds/serving";
         frontend.enable = true;
+        # One bun process is one thread, and at the crawler's ~50 requests a second it was one
+        # core busy: every search waited behind page renders.
+        frontend.instances = 4;
 
         # The live rolling worker: it follows completed ingestions and keeps the
         # catalog and the search index current, which is what the batch release
