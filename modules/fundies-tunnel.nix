@@ -26,7 +26,11 @@ lib.mkIf (builtins.pathExists credentials) {
   systemd.services."cloudflared-tunnel-d354dbea-f3af-4b02-b16f-4a19fa141f27" = {
     unitConfig.StartLimitIntervalSec = 0;
     serviceConfig.RestartSec = "10s";
+    serviceConfig.CPUWeight = config.services.fundies.backend.servingCpuWeight;
   };
+
+  # The front door answers requests too, so it shares the site's CPU weight.
+  systemd.services.caddy.serviceConfig.CPUWeight = config.services.fundies.backend.servingCpuWeight;
 
   services.cloudflared = {
     enable = true;
