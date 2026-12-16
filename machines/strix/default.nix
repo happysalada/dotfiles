@@ -259,13 +259,14 @@
         package = pkgs.postgresql_19;
         dataDir = "/mnt/backup/postgresql/19";
         # Sized for 32 cores, 62 GB shared with the pipeline, meilisearch and the page cache,
-        # SSD storage, and a 260 GB data set whose hot part is the rolling index. The defaults
+        # SSD storage, and a 260 GB data set whose hot part is the rolling index. 16 GB of
+        # shared buffers was too much beside the server and DuckDB: the machine ran out of memory. The defaults
         # gave a 69% cache hit ratio, 149 GB of temp spill, and 88% of checkpoints forced by WAL.
         settings = {
           shared_preload_libraries = "pg_stat_statements";
           track_io_timing = true;
 
-          shared_buffers = "16GB";
+          shared_buffers = "8GB";
           effective_cache_size = "36GB";
           work_mem = "32MB";
           maintenance_work_mem = "2GB";
