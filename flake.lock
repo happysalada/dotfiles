@@ -165,11 +165,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797390492,
-        "narHash": "sha256-3wwDBlvNXGC7X9sGK/cpGaIF5si2txn60+XT3YHxPDk=",
+        "lastModified": 1797390631,
+        "narHash": "sha256-rApjt5b7yin9m6SmDiPVQ0mhasVk2Zzu7syJyPRIupE=",
         "ref": "refs/heads/main",
-        "rev": "ed17669c395990d81a9078231ef4a0f45755be3f",
-        "revCount": 198,
+        "rev": "4f5e67642d80c723e5cf7dc9f1de9a201c4b7dca",
+        "revCount": 199,
         "type": "git",
         "url": "ssh://git@github.com/happysalada/fundies"
       },
