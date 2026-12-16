@@ -908,6 +908,8 @@
         serviceConfig = {
           Type = "oneshot";
           Slice = "system-clamav.slice";
+          # The read cap the Fundies batch units get, above.
+          IOReadBandwidthMax = "/dev/mapper/cryptroot 300M";
           ExecStart = lib.concatStringsSep " " [
             "${config.services.clamav.package}/bin/clamscan"
             "--recursive --infected --allmatch --alert-exceeds-max=yes"

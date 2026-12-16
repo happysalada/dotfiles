@@ -4,6 +4,13 @@
 # packages/basic_cli_set.nix (same derivation, so the overlap costs nothing).
 { pkgs, ... }:
 {
+  # Queued backfills share the disk with the site, and `ionice` is ignored on these drives.
+  systemd.user.services.pueued = {
+    # A restart kills the running tasks; the reload alone applies a changed cap.
+    Unit.X-SwitchMethod = "keep-old";
+    Service.IOReadBandwidthMax = "/dev/mapper/cryptroot 300M";
+  };
+
   services.pueue = {
     enable = true;
 
