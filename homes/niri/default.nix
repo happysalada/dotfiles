@@ -39,6 +39,7 @@ let
     while true; do
       if [ "$(${pkgs.procps}/bin/pgrep -c -x nix-daemon)" -le 1 ] \
         && ! sleep_inhibited \
+        && ! ${systemctl} is-active --quiet 'fundies-server@*.service' \
         && ${systemctl} suspend --check-inhibitors=yes; then
         exit 0
       fi
