@@ -403,9 +403,6 @@
         # One bun process is one thread, and at the crawler's ~50 requests a second it was one
         # core busy: every search waited behind page renders.
         frontend.instances = 4;
-        # Caddy keeps the pages for as long as they declare (built with the cache module in
-        # modules/fundies-tunnel.nix); about a third of a crawl asks for pages it just had.
-        frontend.proxy.cache.enable = true;
 
         # The live rolling worker: it follows completed ingestions and keeps the
         # catalog and the search index current, which is what the batch release

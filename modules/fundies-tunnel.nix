@@ -18,9 +18,17 @@
 }:
 let
   credentials = ../secrets/cloudflare-tunnel-fundies.age;
+  purge = ../secrets/cloudflare-purge.env.age;
 in
 lib.mkIf (builtins.pathExists credentials) {
-  age.secrets.cloudflare-tunnel-fundies.file = credentials;
+  age.secrets = {
+    cloudflare-tunnel-fundies.file = credentials;
+  }
+  // lib.optionalAttrs (builtins.pathExists purge) { cloudflare-purge.file = purge; };
+
+  # Cloudflare is the site's page cache. It keeps company pages for a day once something can purge
+  # them, so until the token exists they get the same few minutes as everything else.
+  services.fundies.frontend.edgeCache.credentialsFile = lib.mkIf (builtins.pathExists purge) config.age.secrets.cloudflare-purge.path;
 
   # DNS can be unavailable during a switch; keep retrying without a restart burst.
   systemd.services."cloudflared-tunnel-d354dbea-f3af-4b02-b16f-4a19fa141f27" = {
@@ -77,32 +85,14 @@ lib.mkIf (builtins.pathExists credentials) {
     }
   '';
 
-  # The directives come from plugins, so they need an order and a Caddy built with them.
+  # The directive comes from a plugin, so it needs an order and a Caddy built with it.
   services.caddy.globalConfig = ''
     order rate_limit before basicauth
-    # Pages declare how long a shared cache may keep them (`s-maxage`, with stale-while-revalidate
-    # and stale-if-error), and a crawl asks for the same ones again and again. The pool counts
-    # entries, not bytes, and a company page is over a megabyte: 300 of them is under half a gigabyte.
-    cache {
-      # Without a surrogate header every response is filed under one empty tag, whose value grows
-      # by each key and is rewritten whole on each store: 17 GB of heap in two and a half hours.
-      disable_surrogate_key
-      otter {
-        configuration {
-          size 300
-        }
-      }
-      ttl 300s
-      stale 600s
-    }
   '';
   services.caddy.package = pkgs.caddy.withPlugins {
     plugins = [
       "github.com/mholt/caddy-ratelimit@v0.1.1-0.20260612195517-5625512f24f6"
-      "github.com/caddyserver/cache-handler@v0.17.0"
-      # The storage the cache keeps its entries in; the version is the one cache-handler pins.
-      "github.com/darkweak/storages/otter/caddy@v0.0.20"
     ];
-    hash = "sha256-VVj6ZJHkhfg8qa255F6JjzB+kXiy6P1k3DR2w/04TZY=";
+    hash = "sha256-yGAm17xLjyGVPXuxHfFmaEBsYZf+BxPEF/YVSGAaDy0=";
   };
 }
