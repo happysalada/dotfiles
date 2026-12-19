@@ -76,7 +76,6 @@
             let
               # The unit names the fundies modules define on this host that run batch work.
               heavy = [
-                "fundies-funds-flow"
                 "fundies-funds-derive"
                 "fundies-funds-roll-compare"
                 "fundies-openpermid"
@@ -86,6 +85,8 @@
                 "fundies-ownership-exports"
               ];
               light = [
+                # Works a report month at a time, so a few GB: a failure costs one month, not the history.
+                "fundies-funds-flow"
                 "fundies-corrections-audit"
                 "fundies-dart"
                 "fundies-edgar-corpus"
