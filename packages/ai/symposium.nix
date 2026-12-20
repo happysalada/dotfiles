@@ -27,8 +27,11 @@ symlinkJoin {
 
   nativeBuildInputs = [ makeBinaryWrapper ];
 
+  # cargo metadata probes rustc even though it never compiles, and sccache
+  # cannot reach its server from Codex's network-restricted sandbox.
   postBuild = ''
     wrapProgram $out/bin/cargo-agents \
+      --set-default RUSTC_WRAPPER "" \
       --prefix PATH : ${
         lib.makeBinPath [
           cargo

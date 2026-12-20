@@ -217,6 +217,9 @@ in
       approvals_reviewer = "auto_review";
       sandbox_mode = "workspace-write";
 
+      # Symposium 0.5.1 panics if it cannot open its log at startup.
+      sandbox_workspace_write.writable_roots = [ "${config.home.homeDirectory}/.symposium/logs" ];
+
       # Cached results come from OpenAI's index rather than a live fetch, which
       # keeps arbitrary page content out of the prompt. AGENTS.md points at crw
       # for the cases that need the live page.

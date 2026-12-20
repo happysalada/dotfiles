@@ -58,4 +58,7 @@
     use = [ ]
     disable = [ ]
   '';
+
+  # Codex needs the writable root to exist before Symposium starts.
+  home.file.".symposium/logs/.keep".text = "";
 }
