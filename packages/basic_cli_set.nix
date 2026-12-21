@@ -5,6 +5,7 @@ with pkgs;
   tealdeer # terser man
   fd # improved find
   procs # process monitor
+  smem # PSS/USS per process; RSS double-counts shared pages like shared_buffers
   smartmontools # ssd health monitoring
   bottom # a better top
   dua # a better du

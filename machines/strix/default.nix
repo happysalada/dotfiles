@@ -68,6 +68,7 @@
     {
       imports = [
         ./hardware-configuration.nix
+        ./dbus-service-files.nix
 
         # Batch units are capped, the kernel's first victims, and killed by systemd-oomd under
         # pressure or full swap, after a 03:27 OOM took Firefox and codex and a later freeze.
@@ -79,6 +80,7 @@
                 "fundies-funds-derive"
                 "fundies-funds-roll-compare"
                 "fundies-openpermid"
+                "fundies-pipeline"
                 "fundies-ownership"
                 "fundies-ownership-walk"
                 "fundies-ownership-projection"
@@ -186,6 +188,17 @@
         # fundies: the backend, frontend and data pipelines from the project's
         # own flake. Meilisearch and the loopback Caddy are wired by that module.
         fundies.nixosModules.default
+        {
+          options.systemd.tmpfiles.rules = lib.mkOption {
+            # The pinned Fundies rule omits the user tag in its default ACL.
+            apply =
+              let
+                user = config.services.fundies.correctionsReview.user;
+                rule = "a+ /var/lib/fundies-corrections-audit/reports - - - - u:${user}:r-x,d:";
+              in
+              map (line: if line == "${rule}${user}:r-x" then "${rule}u:${user}:r-x" else line);
+          };
+        }
 
         # The 14 paused EDGAR/ESEF jobs keep running as yt instead, so yt is in the
         # fundies group and the data tree is group-writable and setgid for both.
@@ -238,13 +251,11 @@
       services.greptimedb.enable = true;
 
       # agenix decrypts the system secrets (rustic/b2/meilisearch, declared in
-      # modules/*.nix) during activation, as root. Its default identity paths
-      # are the SSH host keys, which do not match the `yt_at_strix` recipient
-      # the secrets are encrypted to, so activation fails with "no identity
-      # matched any of the recipients". The home-manager secrets (deepseek,
-      # github) already work because that activation runs as yt and reads
-      # ~/.ssh/id_ed25519 on its own - point the system half at the same key.
-      age.identityPaths = [ "/home/yt/.ssh/id_ed25519" ];
+      # modules/*.nix) during activation, as root; the home-manager half
+      # (deepseek, github) decrypts as yt. Both read the same native age
+      # identity - the `yt_at_strix` recipient in secrets/agenix-rules.nix is a
+      # post-quantum age1pq key, which only a matching age identity can open.
+      age.identityPaths = [ "/home/yt/.ssh/id_ed25519_pq" ];
 
       # The fundies services run as their own system user, out of /var/lib.
       # Every key arrives as a systemd credential, so the agenix files stay
@@ -345,6 +356,11 @@
         };
       };
 
+      systemd.services.fundies-gc-sweep.after = [ "rustic-fundies-backup.service" ];
+      # Bound the pipeline's process-wide decode and partition permits as well as its company
+      # workers (rolling.concurrency below); the default is half the cores (16).
+      systemd.services.fundies-pipeline.environment.FUNDIES_JOBS = "4";
+
       services.fundies = {
         enable = true;
         dataDir = "/var/lib/fundies";
@@ -398,6 +414,8 @@
         # A sweep reads nothing unless the release ledger holds something, so hourly costs almost
         # nothing and keeps the pool closer to the truth; the trash purge stays nightly.
         pipelines.gc.onCalendar = "*:10";
+        # The full sweep competes with Rustic's nightly prune for memory and disk.
+        pipelines.gc.sweepOnCalendar = "Sat *-*-* 10:15:00";
         # Fund holdings (N-PORT) serving tables, built by the funds derive and its daily refresh.
         backend.fundServingDir = "/var/lib/fundies/funds/serving";
         frontend.enable = true;
@@ -412,7 +430,12 @@
         # from the release that is being served instead of an empty catalog. Gated
         # by this flag alone, so it runs even with `pipelines.enable` false.
         rolling.enable = true;
-        # One worker per logical core (the module default); a dispatcher hands them work.
+        # One worker per logical core is the module default, which is 32 here. Each worker
+        # decodes whole companies and holds their filings in memory; 32 workers and 16 decode
+        # permits peaked at 12.7G beside Postgres, the server and the nightly rustic backup,
+        # and the resulting global OOM killed fundies-openpermid and a funds-flow duckdb. Eight
+        # keeps most of the throughput with a fifth of the memory.
+        rolling.concurrency = 8;
         # The schemas the DART decoder resolves imports against; FSS publishes them
         # only as a portal download, so they come from the archive.
         rolling.dartTaxonomy = [
@@ -1645,6 +1668,14 @@
           # command that is not installed, instead of "command not found"
           nix-index-database.homeModules.nix-index
           ../../homes/niri
+          {
+            options.dbus.packages = lib.mkOption {
+              # Both packages already export their activation files through the user profile.
+              apply = lib.filter (
+                package: package != config.programs.ghostty.package && package != config.services.mako.package
+              );
+            };
+          }
           # Shared MCP registry first - all four agents read it.
           ../../homes/programs/ai-mcp.nix
           ../../homes/programs/claude-code.nix
@@ -1795,6 +1826,10 @@
             ++ (import ../../packages/dev/tools.nix { inherit pkgs; })
             ++ (import ../../packages/dev/nix.nix { inherit pkgs; });
         };
+
+        # The module defaults to ~/.ssh/id_ed25519 and id_rsa, neither of which
+        # the secrets are encrypted to.
+        age.identityPaths = [ "/home/yt/.ssh/id_ed25519_pq" ];
 
         age.secrets.deepseek-api-key = {
           file = ../../secrets/deepseek.api.key.age;

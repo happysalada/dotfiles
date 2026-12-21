@@ -256,6 +256,10 @@ let
     "!/store/blobs/**"
     "!/store/blobs.local/**"
     "!/store/.scratch/**"
+    # GC trash: one directory of 8.7M entries (2026-12-23). Its tree blob is 4.57GB, over
+    # rustic's u32 blob length, and building it peaked at 18G memory.
+    "!/objects/.trash"
+    "!/objects/.trash/**"
   ];
 
   # Also after a kill, so no snapshot outlives its run.
